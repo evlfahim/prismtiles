@@ -1,7 +1,7 @@
 export * from './types'
 import type { PrismTile, PrismOrientation } from './types'
 
-export const CORE_VERSION = '0.3.0'
+export const CORE_VERSION = '0.4.0'
 
 export function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n))
@@ -31,3 +31,4 @@ export function setCell(grid: import('./types').Grid, x: number, y: number, cell
 }
 
 export * from './level-gen'
+export * from './raytrace'
