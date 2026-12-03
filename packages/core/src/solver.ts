@@ -1,4 +1,4 @@
-/** Deterministic greedy solver: finds a water/rotation configuration that hits all targets. */
+/** Deterministic beam-search solver: finds a water/rotation configuration that hits all targets. */
 import type { Level, PrismOrientation, PrismTile, Vec2 } from './types.js'
 import { traceLevel } from './raytrace.js'
 function clamp01(n: number): number { return Math.min(1, Math.max(0, n)) }
@@ -10,7 +10,8 @@ export interface SolveResult {
   moves: number
 }
 
-const ORIENTATION_CYCLE: PrismOrientation[] = ['ne', 'se', 'sw', 'nw']
+const ORIENTATIONS: PrismOrientation[] = ['ne', 'nw', 'se', 'sw']
+const WATER_CANDIDATES = [0, 0.25, 0.5, 0.75, 1]
 
 interface PrismRef { id: string; cell: Vec2; prism: PrismTile }
 
@@ -43,65 +44,88 @@ function cloneLevelWith(level: Level, rotations: Record<string, PrismOrientation
 function scoreConfig(level: Level, waterLevels: Record<string, number>, rotations: Record<string, PrismOrientation>): number {
   const cloned = cloneLevelWith(level, rotations)
   const r = traceLevel(cloned, waterLevels)
-  const hits = r.hitTargets.length
-  return hits * 1000 + r.energyAtEnd
+  return r.hitTargets.length * 1000 + r.energyAtEnd
+}
+
+interface Config {
+  waterLevels: Record<string, number>
+  rotations: Record<string, PrismOrientation>
+  score: number
+  moves: number
 }
 
 /**
- * Greedy search over fill/drain/set/rotate candidates. Deterministic.
+ * Beam search over fill/drain/rotate candidates. Deterministic.
  * Returns a solution with waterLevels/rotations relative to the level defaults.
  */
-export function solveLevel(level: Level, maxIterations = 200): SolveResult {
+export function solveLevel(level: Level, maxIterations = 25): SolveResult {
   const prisms = collectPrisms(level)
-  const waterLevels: Record<string, number> = {}
-  const rotations: Record<string, PrismOrientation> = {}
-  for (const p of prisms) {
-    waterLevels[p.id] = p.prism.waterLevel
-    rotations[p.id] = p.prism.orientation
-  }
-
   const allTargets = level.targets.length
-  const currentHits = () => traceLevel(cloneLevelWith(level, rotations), waterLevels).hitTargets.length
 
-  if (currentHits() >= allTargets) {
-    return { solved: true, waterLevels, rotations, moves: 0 }
+  const initialWater: Record<string, number> = {}
+  const initialRot: Record<string, PrismOrientation> = {}
+  for (const p of prisms) {
+    initialWater[p.id] = p.prism.waterLevel
+    initialRot[p.id] = p.prism.orientation
   }
 
-  let moves = 0
+  const initial: Config = {
+    waterLevels: { ...initialWater },
+    rotations: { ...initialRot },
+    score: scoreConfig(level, initialWater, initialRot),
+    moves: 0,
+  }
+
+  if (initial.score >= allTargets * 1000) {
+    return { solved: true, waterLevels: initialWater, rotations: initialRot, moves: 0 }
+  }
+
+  let beam: Config[] = [initial]
+  let best = initial
+  const seen = new Set<string>()
+
   for (let iter = 0; iter < maxIterations; iter++) {
-    const baseScore = scoreConfig(level, waterLevels, rotations)
-    let bestScore = baseScore
-    let bestMove: { prismId: string; kind: 'water' | 'rotate'; value: number | PrismOrientation } | null = null
-
-    for (const p of prisms) {
-      const cur = waterLevels[p.id]
-      const candidates: number[] = [0, 0.25, 0.5, 0.75, 1].filter(v => Math.abs(v - cur) > 1e-9)
-      for (const v of candidates) {
-        waterLevels[p.id] = v
-        const s = scoreConfig(level, waterLevels, rotations)
-        if (s > bestScore) { bestScore = s; bestMove = { prismId: p.id, kind: 'water', value: v } }
-        waterLevels[p.id] = cur
+    const next: Config[] = []
+    for (const cfg of beam) {
+      for (const p of prisms) {
+        // water candidates
+        for (const v of WATER_CANDIDATES) {
+          if (Math.abs(v - cfg.waterLevels[p.id]) < 1e-9) continue
+          const waterLevels = { ...cfg.waterLevels, [p.id]: v }
+          const score = scoreConfig(level, waterLevels, cfg.rotations)
+          const key = JSON.stringify([waterLevels, cfg.rotations])
+          if (seen.has(key)) continue
+          seen.add(key)
+          next.push({ waterLevels, rotations: { ...cfg.rotations }, score, moves: cfg.moves + 1 })
+        }
+        // rotation candidates
+        for (const orient of ORIENTATIONS) {
+          if (orient === cfg.rotations[p.id]) continue
+          const rotations = { ...cfg.rotations, [p.id]: orient }
+          const score = scoreConfig(level, cfg.waterLevels, rotations)
+          const key = JSON.stringify([cfg.waterLevels, rotations])
+          if (seen.has(key)) continue
+          seen.add(key)
+          next.push({ waterLevels: { ...cfg.waterLevels }, rotations, score, moves: cfg.moves + 1 })
+        }
       }
-      const curRot = rotations[p.id]
-      const idx = ORIENTATION_CYCLE.indexOf(curRot)
-      const next = ORIENTATION_CYCLE[(idx + 1) % ORIENTATION_CYCLE.length]
-      rotations[p.id] = next
-      const s = scoreConfig(level, waterLevels, rotations)
-      if (s > bestScore) { bestScore = s; bestMove = { prismId: p.id, kind: 'rotate', value: next } }
-      rotations[p.id] = curRot
     }
-
-    if (!bestMove) break
-    if (bestMove.kind === 'water') waterLevels[bestMove.prismId] = bestMove.value as number
-    else rotations[bestMove.prismId] = bestMove.value as PrismOrientation
-    moves++
-
-    if (currentHits() >= allTargets) {
-      return { solved: true, waterLevels, rotations, moves }
+    if (next.length === 0) break
+    next.sort((a, b) => b.score - a.score)
+    beam = next.slice(0, 4)
+    for (const cfg of beam) {
+      if (cfg.score > best.score) best = cfg
+      if (cfg.score >= allTargets * 1000) {
+        return { solved: true, waterLevels: cfg.waterLevels, rotations: cfg.rotations, moves: cfg.moves }
+      }
+    }
+    if (beam[0].score <= best.score && beam[0].score === initial.score && iter > 0) {
+      // no improvement over the initial config; stop
+      if (best.score === initial.score) break
     }
   }
 
-  return { solved: currentHits() >= allTargets, waterLevels, rotations, moves }
+  return { solved: best.score >= allTargets * 1000, waterLevels: best.waterLevels, rotations: best.rotations, moves: best.moves }
 }
 
 /** Apply a solve result to a level (returns a new level with solved config baked in). */

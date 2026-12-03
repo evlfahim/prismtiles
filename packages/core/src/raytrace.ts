@@ -194,11 +194,13 @@ export function traceSource(
     const cell = cellAt(level.grid, cellX, cellY)
     if (!cell) {
       // reflect off the grid boundary and keep tracing
-      const d = dirVec(angle)
       if (cellX < 0) { angle = Math.PI - angle; p = { x: 0.001, y: p.y } }
       else if (cellX >= level.grid.size.cols) { angle = Math.PI - angle; p = { x: level.grid.size.cols - 0.001, y: p.y } }
       else if (cellY < 0) { angle = -angle; p = { x: p.x, y: 0.001 } }
       else { angle = -angle; p = { x: p.x, y: level.grid.size.rows - 0.001 } }
+      // nudge into the grid along the reflected direction
+      const d = dirVec(angle)
+      p = { x: p.x + d.x * 1e-4, y: p.y + d.y * 1e-4 }
       continue
     }
 
@@ -206,7 +208,12 @@ export function traceSource(
     if (cell.kind === 'source') {
       // skip source cell, move forward
       const d = dirVec(angle)
-      const t = exitT(p, d, cellX, cellY)
+      let t = exitT(p, d, cellX, cellY)
+      if (t <= EPS) {
+        // p sits exactly on the boundary; nudge forward and retry
+        p = { x: p.x + d.x * 1e-4, y: p.y + d.y * 1e-4 }
+        continue
+      }
       const end = { x: p.x + d.x * t, y: p.y + d.y * t }
       segments.push({ start: { ...p }, end, energy, kind: 'straight' })
       p = end
