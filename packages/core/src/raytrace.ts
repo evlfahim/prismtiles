@@ -93,7 +93,12 @@ function tracePrism(
   const diag = diagonal(prism.orientation)
   for (let iter = 0; iter < 8; iter++) {
     const d = dirVec(a)
+    // nudge forward off any exact boundary so exitT/tDiag/tWater don't see t<=EPS
     const rel = { x: p.x - cellX, y: p.y - cellY }
+    const onBoundary = Math.abs(rel.x) < 1e-6 || Math.abs(rel.x - 1) < 1e-6 || Math.abs(rel.y) < 1e-6 || Math.abs(rel.y - 1) < 1e-6
+    if (onBoundary) {
+      p = { x: p.x + d.x * 1e-4, y: p.y + d.y * 1e-4 }
+    }
 
     // candidate exit
     const tExit = exitT(p, d, cellX, cellY)

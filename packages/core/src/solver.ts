@@ -58,7 +58,7 @@ interface Config {
  * Beam search over fill/drain/rotate candidates. Deterministic.
  * Returns a solution with waterLevels/rotations relative to the level defaults.
  */
-export function solveLevel(level: Level, maxIterations = 30): SolveResult {
+export function solveLevel(level: Level, maxIterations = 40): SolveResult {
   const prisms = collectPrisms(level)
   const allTargets = level.targets.length
 
@@ -109,10 +109,52 @@ export function solveLevel(level: Level, maxIterations = 30): SolveResult {
           next.push({ waterLevels: { ...cfg.waterLevels }, rotations, score, moves: cfg.moves + 1 })
         }
       }
+      // 2-prism combos (water or rotation)
+      for (let i = 0; i < prisms.length; i++) {
+        for (let j = i + 1; j < prisms.length; j++) {
+          const a = prisms[i], b = prisms[j]
+          for (const v of WATER_CANDIDATES) {
+            if (Math.abs(v - cfg.waterLevels[a.id]) < 1e-9) continue
+            const waterLevels = { ...cfg.waterLevels, [a.id]: v }
+            const key = JSON.stringify([waterLevels, cfg.rotations])
+            if (seen.has(key)) continue
+            seen.add(key)
+            const score = scoreConfig(level, waterLevels, cfg.rotations)
+            next.push({ waterLevels, rotations: { ...cfg.rotations }, score, moves: cfg.moves + 1 })
+          }
+          for (const v of WATER_CANDIDATES) {
+            if (Math.abs(v - cfg.waterLevels[b.id]) < 1e-9) continue
+            const waterLevels = { ...cfg.waterLevels, [b.id]: v }
+            const key = JSON.stringify([waterLevels, cfg.rotations])
+            if (seen.has(key)) continue
+            seen.add(key)
+            const score = scoreConfig(level, waterLevels, cfg.rotations)
+            next.push({ waterLevels, rotations: { ...cfg.rotations }, score, moves: cfg.moves + 1 })
+          }
+          for (const orient of ORIENTATIONS) {
+            if (orient === cfg.rotations[a.id]) continue
+            const rotations = { ...cfg.rotations, [a.id]: orient }
+            const key = JSON.stringify([cfg.waterLevels, rotations])
+            if (seen.has(key)) continue
+            seen.add(key)
+            const score = scoreConfig(level, cfg.waterLevels, rotations)
+            next.push({ waterLevels: { ...cfg.waterLevels }, rotations, score, moves: cfg.moves + 1 })
+          }
+          for (const orient of ORIENTATIONS) {
+            if (orient === cfg.rotations[b.id]) continue
+            const rotations = { ...cfg.rotations, [b.id]: orient }
+            const key = JSON.stringify([cfg.waterLevels, rotations])
+            if (seen.has(key)) continue
+            seen.add(key)
+            const score = scoreConfig(level, cfg.waterLevels, rotations)
+            next.push({ waterLevels: { ...cfg.waterLevels }, rotations, score, moves: cfg.moves + 1 })
+          }
+        }
+      }
     }
     if (next.length === 0) break
     next.sort((a, b) => b.score - a.score)
-    beam = next.slice(0, 6)
+    beam = next.slice(0, 12)
     for (const cfg of beam) {
       if (cfg.score > best.score) best = cfg
       if (cfg.score >= allTargets * 1000) {

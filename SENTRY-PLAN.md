@@ -40,7 +40,7 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 - [x] 10. Add accessibility checks and browser smoke tests
 - [x] 11. Package core as reusable ESM module with plugin-friendly API and docs
 - [x] 12. Write README with run, test, build, and plugin-wrapping instructions
-- [ ] 13. Fix seed 19 solvability: in raytrace.ts nudge p forward (~1e-4) before computing exitT/tDiag/tWater when p sits exactly on a cell boundary, and/or widen the solver beam (width 6+, more iterations, 2-prism combos); verify `npx vitest run test/solver.test.ts` passes for seeds 1-30.
+- [x] 13. Fix seed 19 solvability: in raytrace.ts nudge p forward (~1e-4) before computing exitT/tDiag/tWater when p sits exactly on a cell boundary, and/or widen the solver beam (width 6+, more iterations, 2-prism combos); verify `npx vitest run test/solver.test.ts` passes for seeds 1-30.
 - [ ] 14. Fix slow tests: raise per-test timeouts (or vitest testTimeout) for level-gen/raytrace tests and/or make the solver cheaper (e.g. cap iterations, early exit); re-run `npx vitest run` and confirm no timeout failures.
 - [ ] 15. Remove debug test file test/dbg.test.ts, re-run the full suite (`npx vitest run`), and confirm step 13 is done.
 - [ ] 16. Make hints return a useful move by searching fill/drain/rotate/undo candidates against target-hit improvement.
