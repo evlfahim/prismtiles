@@ -110,6 +110,8 @@ export class GameController {
   applyHint(): boolean {
     const h = this.lastHint ?? this.showHint()
     if (!h) return false
+    if (h.action === 'undo') return this.undo()
+    if (!h.prismId) return false
     const found = findPrismCell(this.state, h.prismId)
     if (!found) return false
     this.selection = { x: found.x, y: found.y }

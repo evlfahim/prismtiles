@@ -40,66 +40,112 @@ export function levelResult(state: LevelState): LevelResult {
 }
 
 export interface Hint {
-  prismId: string
-  action: 'fill' | 'drain' | 'rotate'
+  prismId: string | null
+  action: 'fill' | 'drain' | 'rotate' | 'undo'
   message: string
 }
 
+/** Deep-enough clone of a LevelState for candidate simulation (no undo-stack side effects). */
+function cloneState(state: LevelState): LevelState {
+  const grid = state.level.grid
+  const cells = grid.cells.map(c => ({
+    ...c,
+    prism: c.prism ? { ...c.prism } : undefined,
+  }))
+  return {
+    level: {
+      ...state.level,
+      grid: { size: { ...grid.size }, cells },
+      sources: state.level.sources.map(s => ({ ...s, cell: { ...s.cell } })),
+      targets: state.level.targets.map(t => ({ ...t, cell: { ...t.cell } })),
+    },
+    waterLevels: { ...state.waterLevels },
+    moves: state.moves,
+    status: state.status,
+    undoStack: state.undoStack.map(e => ({ ...e })),
+    hitTargets: [...state.hitTargets],
+    score: state.score,
+  }
+}
+
+function hitsOf(state: LevelState): number {
+  return traceLevel(state.level, effectiveWaterLevels(state)).hitTargets.length
+}
+
 /**
- * Suggest a hint: try each prism's fill/drain/rotate and see which change
- * most improves target hits. Returns null if already won.
+ * Suggest a hint: search fill/drain/rotate/undo candidates against target-hit
+ * improvement. Returns the best improving move, or null if already won or no
+ * candidate improves. Does not mutate the passed state.
  */
 export function hint(state: LevelState): Hint | null {
   if (state.status === 'won') return null
+  const currentHits = hitsOf(state)
+
+  const candidates: { action: Hint['action']; prismId: string | null; apply: (s: LevelState) => void; message: string }[] = []
+
   const { grid } = state.level
-  const prisms: { id: string; cell: Vec2; prism: PrismTile }[] = []
   for (let y = 0; y < grid.size.rows; y++) {
     for (let x = 0; x < grid.size.cols; x++) {
       const cell = grid.cells[y * grid.size.cols + x]
-      if (cell.kind === 'prism' && cell.prism) prisms.push({ id: cell.prism.id, cell: { x, y }, prism: cell.prism })
-    }
-  }
-  const currentHits = traceLevel(state.level, effectiveWaterLevels(state)).hitTargets.length
-
-  let best: { score: number; hint: Hint } | null = null as { score: number; hint: Hint } | null
-  const tryChange = (prismId: string, action: Hint['action'], apply: () => void, undo: () => void) => {
-    apply()
-    const hits = traceLevel(state.level, effectiveWaterLevels(state)).hitTargets.length
-    undo()
-    const gain = hits - currentHits
-    if (gain > 0 && (!best || gain > best.score)) {
-      best = {
-        score: gain,
-        hint: {
-          prismId,
-          action,
-          message: action === 'fill' ? `Fill prism ${prismId}` : action === 'drain' ? `Drain prism ${prismId}` : `Rotate prism ${prismId}`,
-        },
+      if (cell.kind !== 'prism' || !cell.prism) continue
+      const id = cell.prism.id
+      const before = state.waterLevels[id] ?? cell.prism.waterLevel
+      if (before < 1 - 1e-9) {
+        candidates.push({
+          action: 'fill', prismId: id,
+          apply: s => { s.waterLevels[id] = 1 },
+          message: `Fill prism ${id}`,
+        })
       }
+      if (before > 1e-9) {
+        candidates.push({
+          action: 'drain', prismId: id,
+          apply: s => { s.waterLevels[id] = 0 },
+          message: `Drain prism ${id}`,
+        })
+      }
+      candidates.push({
+        action: 'rotate', prismId: id,
+        apply: s => {
+          const found = findPrismCell(s, id)
+          if (!found?.cell.prism) return
+          const cycle = ['ne', 'se', 'sw', 'nw'] as const
+          const next = cycle[(cycle.indexOf(found.cell.prism.orientation) + 1) % 4]
+          found.cell.prism = { ...found.cell.prism, orientation: next }
+        },
+        message: `Rotate prism ${id}`,
+      })
     }
   }
 
-  for (const { id, prism } of prisms) {
-    const before = state.waterLevels[id] ?? prism.waterLevel
-    // fill
-    tryChange(id, 'fill', () => { state.waterLevels[id] = 1 }, () => {
-      if (before === prism.waterLevel) delete state.waterLevels[id]; else state.waterLevels[id] = before
+  if (state.undoStack.length > 0) {
+    candidates.push({
+      action: 'undo', prismId: null,
+      apply: s => {
+        const entry = s.undoStack.pop()
+        if (!entry) return
+        if ('kind' in entry && entry.kind === 'rotate') {
+          const found = findPrismCell(s, entry.prismId)
+          if (found?.cell.prism) found.cell.prism = { ...found.cell.prism, orientation: entry.before }
+        } else {
+          const change = entry as { prismId: string; before: number }
+          s.waterLevels[change.prismId] = change.before
+        }
+        s.moves = Math.max(0, s.moves - 1)
+      },
+      message: 'Undo last move',
     })
-    // drain
-    tryChange(id, 'drain', () => { state.waterLevels[id] = 0 }, () => {
-      if (before === prism.waterLevel) delete state.waterLevels[id]; else state.waterLevels[id] = before
-    })
-    // rotate (temporarily mutate orientation)
-    const beforeOrient = prism.orientation
-    const cycle = ['ne', 'se', 'sw', 'nw'] as const
-    const next = cycle[(cycle.indexOf(beforeOrient) + 1) % 4]
-    tryChange(id, 'rotate', () => {
-      const found = findPrismCell(state, id)
-      if (found?.cell.prism) found.cell.prism = { ...found.cell.prism, orientation: next }
-    }, () => {
-      const found = findPrismCell(state, id)
-      if (found?.cell.prism) found.cell.prism = { ...found.cell.prism, orientation: beforeOrient }
-    })
+  }
+
+  let best: { gain: number; hint: Hint } | null = null
+  for (const cand of candidates) {
+    const sim = cloneState(state)
+    cand.apply(sim)
+    const gain = hitsOf(sim) - currentHits
+    if (gain <= 0) continue
+    if (!best || gain > best.gain) {
+      best = { gain, hint: { prismId: cand.prismId, action: cand.action, message: cand.message } }
+    }
   }
 
   return best?.hint ?? null
