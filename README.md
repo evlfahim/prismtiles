@@ -1,8 +1,33 @@
 # PrismTiles
 
-A browser tile-matching game where light travels through water-filled prisms, bending and refracting to reach targets. Light and water are the mechanic — not a generic runner.
+A browser tile-matching puzzle where light travels through water-filled prisms — bending, refracting and reflecting to reach targets. Light and water are the mechanic, not a generic runner.
 
-## Quick start
+![Desktop screenshot](docs/screenshots/desktop.png)
+
+![Mobile screenshot](docs/screenshots/mobile.png)
+
+## Why PrismTiles is different
+
+| Alternative | What it lacks | What PrismTiles adds |
+| --- | --- | --- |
+| Generic runners | Only test timing | Physics-driven light path: fill, drain and rotate prisms to bend rays |
+| Tetris/mahjongg-style tile matching | No physical consequence | Every move changes the ray trace — water level and orientation matter |
+| Tessel-like color/shape filling | No light/water rules | Refraction, reflection, absorption and target detection |
+| Terrain-autotiler-style deterministic matching | No gameplay feedback | Deterministic seeded levels with undo, hints, par and score |
+| HITNet-style tile refinement | No player-facing mechanic | A playable puzzle with share codes, replay and JSON export |
+
+## Features
+
+- Grid of prism tiles with adjustable water fill levels
+- Ray tracing with refraction, reflection, absorption and target detection
+- Deterministic seeded levels with replay and share codes
+- Undo, hints, move counter, par and score
+- Canvas 2D UI with keyboard/touch controls and responsive layout
+- Pure TypeScript core (`@prismtiles/core`) separated from the UI for plugin wrapping
+- Accessibility modes: high contrast, reduced motion, colorblind-safe palette
+- Export/import level and result as JSON
+
+## Install and run
 
 ```sh
 npm install
@@ -10,8 +35,6 @@ npm run dev        # start the Vite dev server
 ```
 
 Then open the printed local URL (default http://localhost:5173).
-
-## Scripts
 
 | Command | What it does |
 | --- | --- |
