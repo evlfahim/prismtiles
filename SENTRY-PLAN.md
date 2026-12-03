@@ -28,7 +28,7 @@ TypeScript + Vite + Vitest, plain Canvas 2D, no paid services; core logic in a d
 Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or browser-extension/Godot-style adapter that imports the same ray tracer and level engine
 
 ## Steps
-- [ ] 1. Scaffold Vite + TypeScript app and add Vitest; run npm test to verify harness
+- [x] 1. Scaffold Vite + TypeScript app and add Vitest; run npm test to verify harness
 - [ ] 2. Define core types: grid, prisms, water levels, rays, targets, level state
 - [ ] 3. Implement deterministic seeded level generator and validate with tests
 - [ ] 4. Implement ray tracer: straight travel, refraction at water boundaries, reflection, absorption, target hit
