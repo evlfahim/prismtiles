@@ -40,3 +40,7 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 - [x] 10. Add accessibility checks and browser smoke tests
 - [x] 11. Package core as reusable ESM module with plugin-friendly API and docs
 - [x] 12. Write README with run, test, build, and plugin-wrapping instructions
+- [ ] 13. Fix level generation/ray tracing so seeded levels are solvable (verify target reachability and add a solver/test across seeds).
+- [ ] 14. Make hints return a useful move by searching fill/drain/rotate/undo candidates against target-hit improvement.
+- [ ] 15. Correct the README/plugin example and evaluate()/hint() API to accept or require a proper LevelState with a clear error.
+- [ ] 16. Silence or stub jsdom canvas getContext warnings in smoke tests and re-run the full suite plus a real browser check.
