@@ -37,6 +37,8 @@ The package ships ESM (`dist/index.js`) with type declarations (`dist/index.d.ts
 - `refractionAngle(incidentDeg, n1, n2)`, `bendAngle(incidentDeg, n1, n2)`
 
 ### Game state
+- `createLevelState(level, overrides?)` — fresh LevelState
+- `assertLevelState(state)` — throws TypeError on invalid state
 - `evaluate(state)` — recompute hit targets, status (`playing`/`won`/`lost`), score
 - `computeScore(state)` — base 1000 for a win, −25 per move over par (min 100)
 - `levelResult(state)` — `LevelResult`
@@ -54,14 +56,17 @@ The package ships ESM (`dist/index.js`) with type declarations (`dist/index.d.ts
 ## Plugin-friendly usage
 
 ```ts
-import { generateLevel, evaluate, setWaterLevel, hint, encodeShareCode } from '@prismtiles/core'
+import { generateLevel, createLevelState, evaluate, setWaterLevel, hint, encodeShareCode } from '@prismtiles/core'
 
 const level = generateLevel(42, { difficulty: 2 })
-const state = { level, waterLevels: {}, moves: 0, status: 'playing', undoStack: [], hitTargets: [], score: 0 }
-setWaterLevel(state, level.grid.cells.find(c => c.kind === 'prism')!.prism!.id, 1)
+const state = createLevelState(level)   // fresh LevelState (or pass your own object)
+const prismId = level.grid.cells.find(c => c.kind === 'prism')?.prism?.id
+if (prismId) setWaterLevel(state, prismId, 1)
 evaluate(state)
 console.log(hint(state), encodeShareCode(state))
 ```
+
+`evaluate`, `hint`, `computeScore`, `levelResult`, `encodeShareCode` and `exportResultJSON` require a valid `LevelState` and throw a clear `TypeError` otherwise. Use `createLevelState(level)` to build one, or `assertLevelState(state)` to validate an existing object.
 
 The core has no runtime dependencies and no DOM/canvas requirements, so it can be embedded in a Vite plugin, a browser extension, a Godot-style adapter, or a Node CLI.
 

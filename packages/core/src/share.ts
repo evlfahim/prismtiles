@@ -1,6 +1,7 @@
 /** Share/replay JSON export and import. Dependency-free. */
 import type { Level, LevelResult, LevelState, PrismOrientation } from './types.js'
 import { validateLevel } from './level-gen.js'
+import { assertLevelState } from './game.js'
 import { clamp01 } from './index.js'
 
 export const SHARE_FORMAT_VERSION = 1
@@ -92,6 +93,7 @@ export interface SharePayload {
 
 /** Encode the current game state as a share code (compact base64url JSON). */
 export function encodeShareCode(state: LevelState): string {
+  assertLevelState(state)
   const payload: SharePayload = {
     v: SHARE_FORMAT_VERSION,
     level: state.level,
@@ -163,6 +165,7 @@ export function importLevelJSON(json: string): Level {
 
 /** Export the current result as JSON. */
 export function exportResultJSON(state: LevelState): string {
+  assertLevelState(state)
   const result: LevelResult = {
     levelId: state.level.id,
     seed: state.level.seed,

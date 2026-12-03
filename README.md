@@ -65,11 +65,16 @@ npm run build:core
 Then import it from your host (Vite plugin, browser extension, Godot-style adapter, etc.):
 
 ```ts
-import { generateLevel, traceLevel, evaluate, hint, encodeShareCode } from '@prismtiles/core'
+import { generateLevel, createLevelState, evaluate, hint, encodeShareCode } from '@prismtiles/core'
 
 const level = generateLevel(42, { difficulty: 3 })
-const result = traceLevel(level)
+const state = createLevelState(level)   // fresh LevelState
+evaluate(state)                          // recompute hits/status/score
+const h = hint(state)                    // { prismId, action, message } | null
+const code = encodeShareCode(state)      // compact PT1. share code
 ```
+
+`evaluate`, `hint`, `computeScore`, `levelResult`, `encodeShareCode` and `exportResultJSON` all require a valid `LevelState` (see `createLevelState`) and throw a clear `TypeError` otherwise.
 
 The package ships ESM (`dist/index.js`) with type declarations (`dist/index.d.ts`) and `sideEffects: false`, so it tree-shakes cleanly. It has no runtime dependencies and no DOM requirements.
 

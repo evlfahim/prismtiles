@@ -44,5 +44,5 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 - [x] 14. Fix slow tests: raise per-test timeouts (or vitest testTimeout) for level-gen/raytrace tests and/or make the solver cheaper (e.g. cap iterations, early exit); re-run `npx vitest run` and confirm no timeout failures.
 - [x] 15. Remove debug test file test/dbg.test.ts, re-run the full suite (`npx vitest run`), and confirm step 13 is done.
 - [x] 16. Make hints return a useful move by searching fill/drain/rotate/undo candidates against target-hit improvement.
-- [ ] 17. Correct the README/plugin example and evaluate()/hint() API to accept or require a proper LevelState with a clear error.
+- [x] 17. Correct the README/plugin example and evaluate()/hint() API to accept or require a proper LevelState with a clear error.
 - [ ] 18. Silence or stub jsdom canvas getContext warnings in smoke tests and re-run the full suite plus a real browser check.

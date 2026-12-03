@@ -1,10 +1,59 @@
 /** Win/lose detection, score, par, and hint logic. Dependency-free. */
-import type { LevelState, LevelResult, PrismTile, Vec2 } from './types.js'
+import type { Level, LevelState, LevelResult, PrismTile, Vec2 } from './types.js'
 import { effectiveWaterLevels, findPrismCell } from './water.js'
 import { traceLevel } from './raytrace.js'
 
+
+/** Validate that a value is a usable LevelState; throws a clear TypeError otherwise. */
+export function assertLevelState(state: unknown): asserts state is LevelState {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    throw new TypeError('LevelState required: expected an object with level, waterLevels, moves, status, undoStack, hitTargets and score')
+  }
+  const s = state as Partial<LevelState>
+  if (!s.level || typeof s.level !== 'object') {
+    throw new TypeError('LevelState.level is required (a Level object)')
+  }
+  const grid = s.level.grid
+  if (!grid || typeof grid !== 'object' || !grid.size || typeof grid.size.cols !== 'number' || typeof grid.size.rows !== 'number' || !Array.isArray(grid.cells)) {
+    throw new TypeError('LevelState.level.grid is invalid (expected { size: { cols, rows }, cells: Cell[] })')
+  }
+  if (!Array.isArray(s.level.sources) || !Array.isArray(s.level.targets)) {
+    throw new TypeError('LevelState.level.sources and level.targets must be arrays')
+  }
+  if (!s.waterLevels || typeof s.waterLevels !== 'object' || Array.isArray(s.waterLevels)) {
+    throw new TypeError('LevelState.waterLevels is required (an object mapping prism id -> 0..1)')
+  }
+  if (typeof s.moves !== 'number' || !Number.isFinite(s.moves)) {
+    throw new TypeError('LevelState.moves is required (a finite number)')
+  }
+  if (s.status !== 'playing' && s.status !== 'won' && s.status !== 'lost') {
+    throw new TypeError("LevelState.status must be 'playing', 'won' or 'lost'")
+  }
+  if (!Array.isArray(s.undoStack)) throw new TypeError('LevelState.undoStack must be an array')
+  if (!Array.isArray(s.hitTargets)) throw new TypeError('LevelState.hitTargets must be an array')
+  if (typeof s.score !== 'number' || !Number.isFinite(s.score)) {
+    throw new TypeError('LevelState.score is required (a finite number)')
+  }
+}
+
+/** Create a fresh LevelState for a level. */
+export function createLevelState(level: Level, overrides: Partial<LevelState> = {}): LevelState {
+  if (!level || typeof level !== 'object') throw new TypeError('createLevelState: level is required')
+  return {
+    level,
+    waterLevels: {},
+    moves: 0,
+    status: 'playing',
+    undoStack: [],
+    hitTargets: [],
+    score: 0,
+    ...overrides,
+  }
+}
+
 /** Recompute hit targets and status from the current configuration. */
 export function evaluate(state: LevelState): LevelState {
+  assertLevelState(state)
   const result = traceLevel(state.level, effectiveWaterLevels(state))
   state.hitTargets = result.hitTargets
   const allHit = state.level.targets.every(t => result.hitTargets.includes(t.id))
@@ -21,6 +70,7 @@ export function evaluate(state: LevelState): LevelState {
 
 /** Score: base 1000 for a win, minus 25 per move over par, min 100. */
 export function computeScore(state: LevelState): number {
+  assertLevelState(state)
   if (state.status !== 'won') return 0
   const over = Math.max(0, state.moves - state.level.par)
   return Math.max(100, 1000 - over * 25)
@@ -28,6 +78,7 @@ export function computeScore(state: LevelState): number {
 
 /** Build a LevelResult from the current state. */
 export function levelResult(state: LevelState): LevelResult {
+  assertLevelState(state)
   return {
     levelId: state.level.id,
     seed: state.level.seed,
@@ -78,6 +129,7 @@ function hitsOf(state: LevelState): number {
  * candidate improves. Does not mutate the passed state.
  */
 export function hint(state: LevelState): Hint | null {
+  assertLevelState(state)
   if (state.status === 'won') return null
   const currentHits = hitsOf(state)
 
