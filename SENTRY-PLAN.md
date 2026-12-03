@@ -45,4 +45,4 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 - [x] 15. Remove debug test file test/dbg.test.ts, re-run the full suite (`npx vitest run`), and confirm step 13 is done.
 - [x] 16. Make hints return a useful move by searching fill/drain/rotate/undo candidates against target-hit improvement.
 - [x] 17. Correct the README/plugin example and evaluate()/hint() API to accept or require a proper LevelState with a clear error.
-- [ ] 18. Silence or stub jsdom canvas getContext warnings in smoke tests and re-run the full suite plus a real browser check.
+- [x] 18. Silence or stub jsdom canvas getContext warnings in smoke tests and re-run the full suite plus a real browser check.

@@ -1,6 +1,19 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
+function makeCtxStub() {
+  const noop = () => {}
+  return new Proxy({}, {
+    get: (t, prop) => {
+      if (prop === 'canvas') return null
+      if (prop === 'measureText') return () => ({ width: 0 })
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient' || prop === 'createPattern') return () => ({ addColorStop: noop })
+      return noop
+    },
+    set: () => true,
+  })
+}
+
 async function boot() {
   document.body.innerHTML = '<div id="app"></div>'
   // fresh module graph each boot
@@ -12,6 +25,9 @@ async function boot() {
 describe('browser smoke (jsdom)', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      return makeCtxStub() as unknown as CanvasRenderingContext2D
+    })
   })
 
   it('boots the app and renders the board shell', async () => {
