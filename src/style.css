@@ -7,3 +7,22 @@ header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.05em; }
 header p { margin: 4px 0 0; opacity: 0.75; }
 main { display: flex; justify-content: center; }
 canvas { border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,0.45); max-width: 100%; }
+
+.board-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.hint-bar { min-height: 1.4em; color: #ffd75e; font-size: 0.95rem; text-align: center; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; }
+.controls button {
+  background: #1d2a44; color: #e8eefc; border: 1px solid #5b7bb8; border-radius: 8px;
+  padding: 8px 14px; font-size: 0.9rem; cursor: pointer; min-height: 40px;
+}
+.controls button:hover { background: #26365a; }
+.controls button:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+.controls button[aria-pressed="true"] { background: #ffd75e; color: #0e1420; border-color: #ffd75e; }
+canvas:focus-visible { outline: 3px solid #ffd75e; outline-offset: 4px; }
+@media (max-width: 640px) {
+  .controls button { padding: 10px 12px; font-size: 0.85rem; }
+  header h1 { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

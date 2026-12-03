@@ -11,6 +11,10 @@ export interface RenderOptions {
   colorblindSafe?: boolean
   /** device pixel ratio scale */
   dpr?: number
+  /** selected prism cell (grid coords) */
+  selection?: { x: number; y: number } | null
+  /** prism id hinted by the hint system */
+  hintPrismId?: string | null
 }
 
 export interface Palette {
@@ -178,6 +182,35 @@ function drawGrid(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette
   }
 }
 
+function drawSelection(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette, cell: number, ox: number, oy: number, opts: RenderOptions) {
+  if (opts.selection) {
+    const px = ox + opts.selection.x * cell
+    const py = oy + opts.selection.y * cell
+    ctx.strokeStyle = pal.accent
+    ctx.lineWidth = 3
+    ctx.setLineDash([6, 4])
+    ctx.strokeRect(px + 2, py + 2, cell - 4, cell - 4)
+    ctx.setLineDash([])
+  }
+  if (opts.hintPrismId) {
+    const { grid } = state.level
+    for (let y = 0; y < grid.size.rows; y++) {
+      for (let x = 0; x < grid.size.cols; x++) {
+        const c = grid.cells[y * grid.size.cols + x]
+        if (c.kind === 'prism' && c.prism?.id === opts.hintPrismId) {
+          const px = ox + x * cell
+          const py = oy + y * cell
+          ctx.strokeStyle = pal.target
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(px + cell / 2, py + cell / 2, cell * 0.42, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+      }
+    }
+  }
+}
+
 function drawSourcesTargets(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette, cell: number, ox: number, oy: number) {
   const { level } = state
   for (const src of level.sources) {
@@ -223,7 +256,7 @@ function drawSourcesTargets(ctx: CanvasRenderingContext2D, state: LevelState, pa
   }
 }
 
-function drawRays(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette, cell: number, ox: number, oy: number) {
+function drawRays(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette, cell: number, ox: number, oy: number, opts: RenderOptions = {}) {
   const result = traceLevel(state.level, effectiveWaterLevels(state))
   for (const seg of result.segments) {
     const x1 = ox + seg.start.x * cell
@@ -231,10 +264,12 @@ function drawRays(ctx: CanvasRenderingContext2D, state: LevelState, pal: Palette
     const x2 = ox + seg.end.x * cell
     const y2 = oy + seg.end.y * cell
     const alpha = Math.max(0.25, Math.min(1, seg.energy))
-    ctx.strokeStyle = pal.rayGlow
-    ctx.lineWidth = 7
-    ctx.globalAlpha = alpha
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
+    if (!opts.reducedMotion) {
+      ctx.strokeStyle = pal.rayGlow
+      ctx.lineWidth = 7
+      ctx.globalAlpha = alpha
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
+    }
     ctx.strokeStyle = pal.ray
     ctx.lineWidth = 2.5
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
@@ -295,7 +330,8 @@ export function render(canvas: HTMLCanvasElement, state: LevelState, opts: Rende
   const oy = HUD_HEIGHT + 4
   drawGrid(ctx, state, pal, maxCell, ox, oy)
   drawSourcesTargets(ctx, state, pal, maxCell, ox, oy)
-  drawRays(ctx, state, pal, maxCell, ox, oy)
+  drawRays(ctx, state, pal, maxCell, ox, oy, opts)
+  drawSelection(ctx, state, pal, maxCell, ox, oy, opts)
 
   return { width, height }
 }
