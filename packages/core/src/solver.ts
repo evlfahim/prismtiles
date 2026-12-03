@@ -58,7 +58,7 @@ interface Config {
  * Beam search over fill/drain/rotate candidates. Deterministic.
  * Returns a solution with waterLevels/rotations relative to the level defaults.
  */
-export function solveLevel(level: Level, maxIterations = 25): SolveResult {
+export function solveLevel(level: Level, maxIterations = 30): SolveResult {
   const prisms = collectPrisms(level)
   const allTargets = level.targets.length
 
@@ -82,47 +82,46 @@ export function solveLevel(level: Level, maxIterations = 25): SolveResult {
 
   let beam: Config[] = [initial]
   let best = initial
+  let prevBestScore = -1
   const seen = new Set<string>()
+  seen.add(JSON.stringify([initialWater, initialRot]))
 
   for (let iter = 0; iter < maxIterations; iter++) {
     const next: Config[] = []
     for (const cfg of beam) {
       for (const p of prisms) {
-        // water candidates
         for (const v of WATER_CANDIDATES) {
           if (Math.abs(v - cfg.waterLevels[p.id]) < 1e-9) continue
           const waterLevels = { ...cfg.waterLevels, [p.id]: v }
-          const score = scoreConfig(level, waterLevels, cfg.rotations)
           const key = JSON.stringify([waterLevels, cfg.rotations])
           if (seen.has(key)) continue
           seen.add(key)
+          const score = scoreConfig(level, waterLevels, cfg.rotations)
           next.push({ waterLevels, rotations: { ...cfg.rotations }, score, moves: cfg.moves + 1 })
         }
-        // rotation candidates
         for (const orient of ORIENTATIONS) {
           if (orient === cfg.rotations[p.id]) continue
           const rotations = { ...cfg.rotations, [p.id]: orient }
-          const score = scoreConfig(level, cfg.waterLevels, rotations)
           const key = JSON.stringify([cfg.waterLevels, rotations])
           if (seen.has(key)) continue
           seen.add(key)
+          const score = scoreConfig(level, cfg.waterLevels, rotations)
           next.push({ waterLevels: { ...cfg.waterLevels }, rotations, score, moves: cfg.moves + 1 })
         }
       }
     }
     if (next.length === 0) break
     next.sort((a, b) => b.score - a.score)
-    beam = next.slice(0, 4)
+    beam = next.slice(0, 6)
     for (const cfg of beam) {
       if (cfg.score > best.score) best = cfg
       if (cfg.score >= allTargets * 1000) {
         return { solved: true, waterLevels: cfg.waterLevels, rotations: cfg.rotations, moves: cfg.moves }
       }
     }
-    if (beam[0].score <= best.score && beam[0].score === initial.score && iter > 0) {
-      // no improvement over the initial config; stop
-      if (best.score === initial.score) break
-    }
+    // stop if no improvement over the previous iteration
+    if (best.score <= prevBestScore) break
+    prevBestScore = best.score
   }
 
   return { solved: best.score >= allTargets * 1000, waterLevels: best.waterLevels, rotations: best.rotations, moves: best.moves }
