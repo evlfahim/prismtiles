@@ -26,3 +26,11 @@ canvas:focus-visible { outline: 3px solid #ffd75e; outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+.level-select { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+.level-select button {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid #26365a; background: #1a2440;
+  color: #e8eefc; font: inherit; cursor: pointer; min-height: 40px;
+}
+.level-select button[aria-pressed="true"] { background: #ffd75e; color: #0e1420; border-color: #ffd75e; }
+.level-select button:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
