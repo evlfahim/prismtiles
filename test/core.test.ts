@@ -10,7 +10,7 @@ import {
 
 describe('core harness', () => {
   it('exposes a version', () => {
-    expect(CORE_VERSION).toBe('0.2.0')
+    expect(CORE_VERSION).toBe('0.3.0')
   })
   it('clamps water level', () => {
     expect(createPrismTile('a', 1.5).waterLevel).toBe(1)

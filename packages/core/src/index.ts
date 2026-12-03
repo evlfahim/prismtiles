@@ -1,7 +1,7 @@
 export * from './types'
 import type { PrismTile, PrismOrientation } from './types'
 
-export const CORE_VERSION = '0.2.0'
+export const CORE_VERSION = '0.3.0'
 
 export function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n))
@@ -29,3 +29,5 @@ export function cellAt(grid: import('./types').Grid, x: number, y: number) {
 export function setCell(grid: import('./types').Grid, x: number, y: number, cell: import('./types').Cell) {
   grid.cells[y * grid.size.cols + x] = cell
 }
+
+export * from './level-gen'
