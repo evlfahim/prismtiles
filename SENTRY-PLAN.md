@@ -1,0 +1,42 @@
+# PrismTiles
+
+> A browser tile-matching game where light travels through water-filled prisms, bending and refracting to reach targets, turning tile placement into a physics-and-water puzzle instead of a generic runner.
+
+Task: PrismTiles: browser tile-matching where light bends through water-filled prisms to reach targets; better than generic runners by making light and water the mechanic #game #web _(idea from Jarvis)_
+
+## Why it is better than what exists
+- generic runners that only test timing
+- Tetris/mahjongg-style tile matching with no physical consequence
+- tessel-like color-shape filling without light/water rules
+- terrain-autotiler-style deterministic matching without gameplay feedback
+- HITNet-style tile refinement with no player-facing mechanic
+
+## Features
+- grid of prism tiles with adjustable water fill levels
+- ray tracing with refraction, reflection, absorption, and target detection
+- deterministic seeded levels with replay and share codes
+- undo, hints, move counter, par, and score
+- canvas UI with keyboard/touch controls and responsive layout
+- pure TypeScript core separated from UI for plugin wrapping
+- accessibility modes: high contrast, reduced motion, colorblind-safe palette
+- export/import level and result as JSON
+
+## Stack
+TypeScript + Vite + Vitest, plain Canvas 2D, no paid services; core logic in a dependency-free module
+
+## Becoming a plugin
+Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or browser-extension/Godot-style adapter that imports the same ray tracer and level engine
+
+## Steps
+- [ ] 1. Scaffold Vite + TypeScript app and add Vitest; run npm test to verify harness
+- [ ] 2. Define core types: grid, prisms, water levels, rays, targets, level state
+- [ ] 3. Implement deterministic seeded level generator and validate with tests
+- [ ] 4. Implement ray tracer: straight travel, refraction at water boundaries, reflection, absorption, target hit
+- [ ] 5. Add water-fill rules and prism interactions with unit tests for bending angles
+- [ ] 6. Add win/lose detection, par, score, undo stack, and hint logic
+- [ ] 7. Build Canvas 2D renderer with grid, prisms, water, rays, targets, and HUD
+- [ ] 8. Add keyboard/touch input, responsive layout, and reduced-motion/high-contrast modes
+- [ ] 9. Add level select, share/replay JSON export, and import/validation
+- [ ] 10. Add accessibility checks and browser smoke tests
+- [ ] 11. Package core as reusable ESM module with plugin-friendly API and docs
+- [ ] 12. Write README with run, test, build, and plugin-wrapping instructions
