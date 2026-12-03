@@ -37,6 +37,6 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 - [x] 7. Build Canvas 2D renderer with grid, prisms, water, rays, targets, and HUD
 - [x] 8. Add keyboard/touch input, responsive layout, and reduced-motion/high-contrast modes
 - [x] 9. Add level select, share/replay JSON export, and import/validation
-- [ ] 10. Add accessibility checks and browser smoke tests
+- [x] 10. Add accessibility checks and browser smoke tests
 - [ ] 11. Package core as reusable ESM module with plugin-friendly API and docs
 - [ ] 12. Write README with run, test, build, and plugin-wrapping instructions
