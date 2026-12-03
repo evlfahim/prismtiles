@@ -89,8 +89,8 @@ export interface LevelState {
   waterLevels: Record<string, number>
   moves: number
   status: GameStatus
-  /** history of water-level changes for undo */
-  undoStack: WaterChange[]
+  /** history of water-level changes and rotations for undo */
+  undoStack: UndoEntry[]
   /** targets hit in the current configuration */
   hitTargets: string[]
   /** score accumulated */
@@ -126,3 +126,18 @@ export interface LevelResult {
   won: boolean
   status: GameStatus
 }
+
+/** Rotation change recorded on the undo stack. */
+export interface RotationChange {
+  kind: 'rotate'
+  prismId: string
+  before: PrismOrientation
+  after: PrismOrientation
+}
+
+/** Water change recorded on the undo stack. */
+export interface WaterChangeEntry extends WaterChange {
+  kind?: 'water'
+}
+
+export type UndoEntry = WaterChange | RotationChange

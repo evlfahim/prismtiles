@@ -1,5 +1,5 @@
 /** Water-fill rules and prism interactions. Dependency-free. */
-import type { LevelState, PrismOrientation, WaterChange } from './types'
+import type { LevelState, PrismOrientation, WaterChange, RotationChange } from './types'
 import { clamp01 } from './index'
 
 export const WATER_STEP = 0.1
@@ -76,6 +76,8 @@ export function rotatePrism(state: LevelState, prismId: string): { prismId: stri
   const after = ORIENTATION_CYCLE[(idx + 1) % ORIENTATION_CYCLE.length]
   found.cell.prism = { ...found.cell.prism, orientation: after }
   state.moves++
+  const entry: RotationChange = { kind: 'rotate', prismId, before, after }
+  state.undoStack.push(entry)
   return { prismId, before, after }
 }
 
@@ -100,13 +102,19 @@ export function resetWater(state: LevelState): WaterChange[] {
   return changes
 }
 
-/** Undo the last water change (or rotation marker). Returns the undone change or null. */
-export function undoWater(state: LevelState): WaterChange | null {
-  const change = state.undoStack.pop()
-  if (!change) return null
-  state.waterLevels[change.prismId] = change.before
+/** Undo the last water change or rotation. Returns the undone entry or null. */
+export function undoWater(state: LevelState): WaterChange | RotationChange | null {
+  const entry = state.undoStack.pop()
+  if (!entry) return null
+  if ('kind' in entry && entry.kind === 'rotate') {
+    const found = findPrismCell(state, entry.prismId)
+    if (found?.cell.prism) found.cell.prism = { ...found.cell.prism, orientation: entry.before }
+  } else {
+    const change = entry as WaterChange
+    state.waterLevels[change.prismId] = change.before
+  }
   state.moves = Math.max(0, state.moves - 1)
-  return change
+  return entry
 }
 
 /** Snell's law: refracted angle (degrees) for an incident angle (degrees from normal). */
