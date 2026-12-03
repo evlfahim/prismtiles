@@ -1,5 +1,5 @@
-export * from './types'
-import type { PrismTile, PrismOrientation } from './types'
+export * from './types.js'
+import type { PrismTile, PrismOrientation } from './types.js'
 
 export const CORE_VERSION = '0.7.0'
 
@@ -30,8 +30,8 @@ export function setCell(grid: import('./types').Grid, x: number, y: number, cell
   grid.cells[y * grid.size.cols + x] = cell
 }
 
-export * from './level-gen'
-export * from './raytrace'
-export * from './water'
-export * from './game'
-export * from './share'
+export * from './level-gen.js'
+export * from './raytrace.js'
+export * from './water.js'
+export * from './game.js'
+export * from './share.js'

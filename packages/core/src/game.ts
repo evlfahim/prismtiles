@@ -1,7 +1,7 @@
 /** Win/lose detection, score, par, and hint logic. Dependency-free. */
-import type { LevelState, LevelResult, PrismTile, Vec2 } from './types'
-import { effectiveWaterLevels, findPrismCell } from './water'
-import { traceLevel } from './raytrace'
+import type { LevelState, LevelResult, PrismTile, Vec2 } from './types.js'
+import { effectiveWaterLevels, findPrismCell } from './water.js'
+import { traceLevel } from './raytrace.js'
 
 /** Recompute hit targets and status from the current configuration. */
 export function evaluate(state: LevelState): LevelState {

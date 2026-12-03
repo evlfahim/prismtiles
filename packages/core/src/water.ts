@@ -1,6 +1,6 @@
 /** Water-fill rules and prism interactions. Dependency-free. */
-import type { LevelState, PrismOrientation, WaterChange, RotationChange } from './types'
-import { clamp01 } from './index'
+import type { LevelState, PrismOrientation, WaterChange, RotationChange } from './types.js'
+import { clamp01 } from './index.js'
 
 export const WATER_STEP = 0.1
 

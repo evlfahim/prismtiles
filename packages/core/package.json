@@ -1,0 +1,23 @@
+{
+  "name": "@prismtiles/core",
+  "version": "0.7.0",
+  "description": "Dependency-free TypeScript core for PrismTiles: seeded level generation, water-prism ray tracing, game state, share codes.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist"
+  },
+  "keywords": ["prismtiles", "ray-tracing", "game", "puzzle"],
+  "license": "MIT"
+}

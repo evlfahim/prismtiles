@@ -1,6 +1,6 @@
 /** Ray tracer: straight travel, refraction at water boundaries, reflection at prism diagonals, absorption, target hit. */
-import type { Grid, Level, PrismTile, RaySegment, RayTraceResult, Vec2 } from './types'
-import { cellAt } from './index'
+import type { Grid, Level, PrismTile, RaySegment, RayTraceResult, Vec2 } from './types.js'
+import { cellAt } from './index.js'
 
 const AIR_N = 1.0
 const WATER_N = 1.33

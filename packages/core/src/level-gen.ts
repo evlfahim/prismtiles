@@ -1,5 +1,5 @@
-import type { Cell, Grid, Level, PrismOrientation, Source, Target, Vec2 } from './types'
-import { createGrid, createPrismTile, clamp01 } from './index'
+import type { Cell, Grid, Level, PrismOrientation, Source, Target, Vec2 } from './types.js'
+import { createGrid, createPrismTile, clamp01 } from './index.js'
 
 /** Deterministic PRNG (mulberry32). */
 export function mulberry32(seed: number): () => number {

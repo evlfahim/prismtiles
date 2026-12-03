@@ -1,27 +1,85 @@
 /** Share/replay JSON export and import. Dependency-free. */
-import type { Level, LevelResult, LevelState, PrismOrientation } from './types'
-import { validateLevel } from './level-gen'
-import { clamp01 } from './index'
+import type { Level, LevelResult, LevelState, PrismOrientation } from './types.js'
+import { validateLevel } from './level-gen.js'
+import { clamp01 } from './index.js'
 
 export const SHARE_FORMAT_VERSION = 1
 
 const ORIENTATIONS: PrismOrientation[] = ['ne', 'nw', 'se', 'sw']
 
-function base64UrlEncode(s: string): string {
-  // btoa may not exist in Node; fall back to Buffer
-  if (typeof btoa === 'function') {
-    return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+function utf8Bytes(s: string): number[] {
+  const out: number[] = []
+  for (let i = 0; i < s.length; i++) {
+    let code = s.charCodeAt(i)
+    if (code < 0x80) out.push(code)
+    else if (code < 0x800) {
+      out.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f))
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < s.length) {
+      const next = s.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00)
+        i++
+        out.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 0x3f), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
+      } else {
+        out.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
+      }
+    } else {
+      out.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
+    }
   }
-  return Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return out
+}
+
+function utf8String(bytes: number[]): string {
+  let out = ''
+  let i = 0
+  while (i < bytes.length) {
+    const b = bytes[i]
+    if (b < 0x80) { out += String.fromCharCode(b); i++ }
+    else if (b < 0xe0) {
+      out += String.fromCharCode(((b & 0x1f) << 6) | (bytes[i + 1] & 0x3f)); i += 2
+    } else if (b < 0xf0) {
+      const c = ((b & 0x0f) << 12) | ((bytes[i + 1] & 0x3f) << 6) | (bytes[i + 2] & 0x3f)
+      out += String.fromCharCode(c < 0x10000 ? c : 0xfffd); i += 3
+    } else {
+      const c = ((b & 0x0f) << 18) | ((bytes[i + 1] & 0x3f) << 12) | ((bytes[i + 2] & 0x3f) << 6) | (bytes[i + 3] & 0x3f)
+      const cp = c - 0x10000
+      out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff)); i += 4
+    }
+  }
+  return out
+}
+
+function base64UrlEncode(s: string): string {
+  const bytes = utf8Bytes(s)
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i]
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0
+    out += B64[b0 >> 2] + B64[((b0 & 0x3) << 4) | (b1 >> 4)]
+    out += i + 1 < bytes.length ? B64[((b1 & 0x0f) << 2) | (b2 >> 6)] : '='
+    out += i + 2 < bytes.length ? B64[b2 & 0x3f] : '='
+  }
+  return out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 function base64UrlDecode(s: string): string {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/')
   const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4))
-  if (typeof atob === 'function') {
-    return decodeURIComponent(escape(atob(b64 + pad)))
+  const bin = b64 + pad
+  const bytes: number[] = []
+  for (let i = 0; i < bin.length; i += 4) {
+    const c = (ch: string) => B64.indexOf(ch)
+    const b0 = c(bin[i]), b1 = c(bin[i + 1]), b2 = c(bin[i + 2]), b3 = c(bin[i + 3])
+    if (b0 < 0 || b1 < 0) throw new Error('Invalid base64url')
+    bytes.push((b0 << 2) | (b1 >> 4))
+    if (b2 >= 0) bytes.push(((b1 & 0x0f) << 4) | (b2 >> 2))
+    if (b3 >= 0) bytes.push(((b2 & 0x03) << 6) | b3)
   }
-  return Buffer.from(b64 + pad, 'base64').toString('utf8')
+  return utf8String(bytes)
 }
 
 export interface SharePayload {
