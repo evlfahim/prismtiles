@@ -1,10 +1,31 @@
-export const CORE_VERSION = '0.1.0'
+export * from './types'
+import type { PrismTile, PrismOrientation } from './types'
 
-export interface PrismTile {
-  id: string
-  waterLevel: number // 0..1
+export const CORE_VERSION = '0.2.0'
+
+export function clamp01(n: number): number {
+  return Math.min(1, Math.max(0, n))
 }
 
-export function createPrismTile(id: string, waterLevel = 0): PrismTile {
-  return { id, waterLevel: Math.min(1, Math.max(0, waterLevel)) }
+export function createPrismTile(
+  id: string,
+  waterLevel = 0,
+  orientation: PrismOrientation = 'ne',
+  absorption = 0.1,
+): PrismTile {
+  return { id, waterLevel: clamp01(waterLevel), orientation, absorption: clamp01(absorption) }
+}
+
+export function createGrid(cols: number, rows: number): import('./types').Grid {
+  const cells = Array.from({ length: cols * rows }, () => ({ kind: 'empty' as const }))
+  return { size: { cols, rows }, cells }
+}
+
+export function cellAt(grid: import('./types').Grid, x: number, y: number) {
+  if (x < 0 || y < 0 || x >= grid.size.cols || y >= grid.size.rows) return undefined
+  return grid.cells[y * grid.size.cols + x]
+}
+
+export function setCell(grid: import('./types').Grid, x: number, y: number, cell: import('./types').Cell) {
+  grid.cells[y * grid.size.cols + x] = cell
 }

@@ -29,7 +29,7 @@ Keep packages/core pure and UI-free; expose it as an ESM package/Vite plugin or 
 
 ## Steps
 - [x] 1. Scaffold Vite + TypeScript app and add Vitest; run npm test to verify harness
-- [ ] 2. Define core types: grid, prisms, water levels, rays, targets, level state
+- [x] 2. Define core types: grid, prisms, water levels, rays, targets, level state
 - [ ] 3. Implement deterministic seeded level generator and validate with tests
 - [ ] 4. Implement ray tracer: straight travel, refraction at water boundaries, reflection, absorption, target hit
 - [ ] 5. Add water-fill rules and prism interactions with unit tests for bending angles
