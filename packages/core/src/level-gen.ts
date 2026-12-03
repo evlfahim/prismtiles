@@ -1,5 +1,6 @@
 import type { Cell, Grid, Level, PrismOrientation, Source, Target, Vec2 } from './types.js'
 import { createGrid, createPrismTile, clamp01 } from './index.js'
+import { solveLevel } from './solver.js'
 
 /** Deterministic PRNG (mulberry32). */
 export function mulberry32(seed: number): () => number {
@@ -33,7 +34,16 @@ function pick<T>(rng: () => number, arr: readonly T[]): T {
  * in the interior, some blocked cells for variety.
  */
 export function generateLevel(seed: number, opts: GenerateOptions = {}): Level {
-  const rng = mulberry32(seed)
+  // Retry with derived seeds until the level is solvable (deterministic).
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const level = generateOnce(seed + attempt * 1000, opts, seed)
+    if (solveLevel(level).solved) return level
+  }
+  return generateOnce(seed, opts, seed)
+}
+
+function generateOnce(rngSeed: number, opts: GenerateOptions = {}, displaySeed?: number): Level {
+  const rng = mulberry32(rngSeed)
   const difficulty = Math.min(5, Math.max(1, opts.difficulty ?? 1))
   const cols = opts.cols ?? 6 + Math.min(4, difficulty) // 7..10
   const rows = opts.rows ?? 5 + Math.min(3, difficulty) // 6..8
@@ -49,7 +59,7 @@ export function generateLevel(seed: number, opts: GenerateOptions = {}): Level {
     id: 'src',
     cell: sourceCell,
     direction: 'right',
-    energy: 1,
+    energy: 1.5,
   }
   const target: Target = {
     id: 'tgt',
@@ -76,7 +86,7 @@ export function generateLevel(seed: number, opts: GenerateOptions = {}): Level {
     const id = `p${prisms.length}`
     const orientation = pick(rng, ORIENTATIONS)
     const waterLevel = Math.round(rng() * 10) / 10
-    const absorption = 0.05 + Math.round(rng() * 10) / 100
+    const absorption = 0.02 + Math.round(rng() * 6) / 100
     const prism = createPrismTile(id, waterLevel, orientation, absorption)
     grid.cells[y * cols + x] = { kind: 'prism', prism }
     prisms.push({ id, cell: { x, y } })
@@ -101,9 +111,9 @@ export function generateLevel(seed: number, opts: GenerateOptions = {}): Level {
   const maxMoves = par * 4
 
   return {
-    id: `level-${seed}`,
-    name: opts.name ?? `Seed ${seed}`,
-    seed,
+    id: `level-${displaySeed ?? rngSeed}`,
+    name: opts.name ?? `Seed ${displaySeed ?? rngSeed}`,
+    seed: displaySeed ?? rngSeed,
     size: { cols, rows },
     grid,
     sources: [source],

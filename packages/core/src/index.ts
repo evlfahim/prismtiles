@@ -31,6 +31,7 @@ export function setCell(grid: import('./types').Grid, x: number, y: number, cell
 }
 
 export * from './level-gen.js'
+export * from './solver.js'
 export * from './raytrace.js'
 export * from './water.js'
 export * from './game.js'

@@ -132,8 +132,11 @@ function tracePrism(
     const end = { x: p.x + d.x * t, y: p.y + d.y * t }
 
     if (t === tExit) {
-      segments.push({ start: { ...p }, end, energy: e, kind: 'straight' })
-      return { exit: end, angle: a, energy: e, segments }
+      if (t > EPS) segments.push({ start: { ...p }, end, energy: e, kind: 'straight' })
+      // nudge exit point slightly past the boundary to avoid boundary-stuck loops
+      const d2 = dirVec(a)
+      const exit = { x: end.x + d2.x * 1e-4, y: end.y + d2.y * 1e-4 }
+      return { exit, angle: a, energy: e, segments }
     }
 
     if (t === tDiag) {
@@ -189,9 +192,26 @@ export function traceSource(
     const cellX = Math.floor(p.x)
     const cellY = Math.floor(p.y)
     const cell = cellAt(level.grid, cellX, cellY)
-    if (!cell) break
+    if (!cell) {
+      // reflect off the grid boundary and keep tracing
+      const d = dirVec(angle)
+      if (cellX < 0) { angle = Math.PI - angle; p = { x: 0.001, y: p.y } }
+      else if (cellX >= level.grid.size.cols) { angle = Math.PI - angle; p = { x: level.grid.size.cols - 0.001, y: p.y } }
+      else if (cellY < 0) { angle = -angle; p = { x: p.x, y: 0.001 } }
+      else { angle = -angle; p = { x: p.x, y: level.grid.size.rows - 0.001 } }
+      continue
+    }
 
     if (cell.kind === 'blocked') break
+    if (cell.kind === 'source') {
+      // skip source cell, move forward
+      const d = dirVec(angle)
+      const t = exitT(p, d, cellX, cellY)
+      const end = { x: p.x + d.x * t, y: p.y + d.y * t }
+      segments.push({ start: { ...p }, end, energy, kind: 'straight' })
+      p = end
+      continue
+    }
     if (cell.kind === 'target') {
       const target = level.targets.find(t => t.id === cell.targetId)
       if (target && energy >= target.requiredEnergy) hitTargets.push(target.id)
@@ -210,7 +230,12 @@ export function traceSource(
 
     // empty / source / target-adjacent
     const d = dirVec(angle)
-    const t = exitT(p, d, cellX, cellY)
+    let t = exitT(p, d, cellX, cellY)
+    if (t <= EPS) {
+      // p sits exactly on a boundary; nudge into the next cell
+      p = { x: p.x + d.x * 1e-4, y: p.y + d.y * 1e-4 }
+      continue
+    }
     const end = { x: p.x + d.x * t, y: p.y + d.y * t }
     segments.push({ start: { ...p }, end, energy, kind: 'straight' })
     p = end
